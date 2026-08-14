@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-08-14
+
+### Fixed
+
+- Bundled Eclipse runtime discovery for plugins installed from disk or the JetBrains Marketplace.
+
 ## [1.0.0] - 2026-08-14
 
 ### Added
@@ -17,5 +23,6 @@ All notable changes to this project are documented in this file.
 - Project-level settings with English and Simplified Chinese interfaces.
 - Automatic interface language selection based on the IDE language.
 
-[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/cnscottluo/eclipse-formatter-idea/releases/tag/v1.0.0

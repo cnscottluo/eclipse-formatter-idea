@@ -2,6 +2,8 @@ package dev.scottluo.eclipseformatter.eclipse
 
 import dev.scottluo.eclipseformatter.EclipseFormatterBundle
 import dev.scottluo.eclipseformatter.format.FormatterException
+import java.net.JarURLConnection
+import java.net.URL
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -13,16 +15,13 @@ internal object PluginLibDirectory {
                 return path
             }
         }
-        val pluginJar = PluginLibDirectory::class.java.protectionDomain.codeSource?.location
+        val pluginPath = pluginRootFromJarResource(
+            PluginLibDirectory::class.java.getResource("PluginLibDirectory.class"),
+        ) ?: PluginLibDirectory::class.java.protectionDomain.codeSource?.location
             ?.toURI()
             ?.let(Path::of)
-            ?: throw FormatterException(
-                EclipseFormatterBundle.message(
-                    "error.eclipse.runtime",
-                    EclipseFormatterBundle.message("error.eclipse.plugin.not.loaded"),
-                ),
-            )
-        val pluginPath = pluginJar.parent?.parent
+            ?.parent
+            ?.parent
             ?: throw FormatterException(
                 EclipseFormatterBundle.message(
                     "error.eclipse.runtime",
@@ -37,5 +36,10 @@ internal object PluginLibDirectory {
             ?: throw FormatterException(
                 EclipseFormatterBundle.message("error.eclipse.runtime", pluginPath.resolve(pluginRelative)),
             )
+    }
+
+    internal fun pluginRootFromJarResource(resource: URL?): Path? {
+        val jarUrl = (resource?.openConnection() as? JarURLConnection)?.jarFileURL ?: return null
+        return Path.of(jarUrl.toURI()).parent?.parent
     }
 }
