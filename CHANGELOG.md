@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-08-14
+
+### Added
+
+- Eclipse JDT 2026-03 formatting for complete Java files and selected Java code.
+- Eclipse Default, Java Conventions, and custom formatter profile sources.
+- Support for Eclipse `*.xml`, `*.prefs`, and `*.epf` formatter settings.
+- Profile selection for Eclipse XML files containing multiple profiles.
+- Unused import removal and configurable import ordering.
+- Status bar and Quick Switch Scheme actions for switching between Eclipse and IntelliJ formatters.
+- Project-level settings with English and Simplified Chinese interfaces.
+- Automatic interface language selection based on the IDE language.
+
+[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/cnscottluo/eclipse-formatter-idea/releases/tag/v1.0.0

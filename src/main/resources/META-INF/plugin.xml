@@ -1,0 +1,54 @@
+<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <id>io.github.cnscottluo.eclipseformatter</id>
+    <name>Eclipse Code Formatter</name>
+    <vendor email="luozhidong9412@outlook.com" url="https://github.com/cnscottluo">Scott Luo</vendor>
+
+    <description><![CDATA[
+        <p>Eclipse Code Formatter integrates Eclipse JDT formatting with IntelliJ IDEA.</p>
+        <ul>
+            <li>Formats complete Java files and selected Java code with Eclipse profiles.</li>
+            <li>Supports Eclipse XML, <code>*.prefs</code>, and <code>*.epf</code> formatter settings.</li>
+            <li>Provides built-in Eclipse Default and Java Conventions profiles.</li>
+            <li>Removes unused imports and applies configurable Eclipse-compatible import groups.</li>
+            <li>Switches between the Eclipse and IntelliJ formatters from the status bar or Quick Switch Scheme.</li>
+            <li>Provides English and Simplified Chinese interfaces, including an option that follows the IDE language.</li>
+        </ul>
+        <p>The plugin runs locally and does not collect telemetry, upload source code, or transmit formatter configuration files.</p>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <depends>com.intellij.modules.java</depends>
+
+    <resource-bundle>messages.EclipseFormatterBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <formattingService implementation="dev.scottluo.eclipseformatter.format.EclipseFormattingService"/>
+        <postFormatProcessor implementation="dev.scottluo.eclipseformatter.format.IntellijFormatNotifyProcessor"/>
+        <lang.importOptimizer language="JAVA" order="FIRST"
+                              implementationClass="dev.scottluo.eclipseformatter.imports.EclipseImportOptimizer"/>
+        <projectConfigurable
+                parentId="other"
+                instance="dev.scottluo.eclipseformatter.settings.EclipseFormatterConfigurable"
+                id="io.github.cnscottluo.eclipseformatter.settings"
+                key="settings.display.name"
+                bundle="dev.scottluo.eclipseformatter.settings.EclipseFormatterTitleBundle"/>
+        <notificationGroup id="eclipse.formatter" displayType="BALLOON" isLogByDefault="true"
+                            key="notification.group.name"/>
+        <statusBarWidgetFactory id="EclipseFormatterWidget"
+                                implementation="dev.scottluo.eclipseformatter.ui.FormatterStatusBarWidgetFactory"/>
+    </extensions>
+
+    <actions>
+        <action id="io.github.cnscottluo.eclipseformatter.ToggleEclipseFormatter"
+                class="dev.scottluo.eclipseformatter.action.ToggleEclipseFormatterAction">
+            <add-to-group group-id="ChangeScheme" anchor="first"/>
+            <add-to-group group-id="MainToolBar" anchor="last"/>
+        </action>
+        <action id="io.github.cnscottluo.eclipseformatter.OpenSettings"
+                class="dev.scottluo.eclipseformatter.action.OpenEclipseFormatterSettingsAction">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>
