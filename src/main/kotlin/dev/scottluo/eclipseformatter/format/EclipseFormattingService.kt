@@ -24,11 +24,12 @@ class EclipseFormattingService : AsyncDocumentFormattingService() {
         val psiFile = context.containingFile
         return object : FormattingTask {
             override fun run() {
+                val startedAt = System.nanoTime()
                 try {
                     val formatted = EclipseFormatterEngine.getInstance(psiFile.project)
                         .format(psiFile, formattingRequest.documentText)
                     log.info("Formatted ${psiFile.name} with Eclipse JDT 2026-03")
-                    FormatterNotifier.success(psiFile.project, psiFile)
+                    FormatterNotifier.success(psiFile.project, psiFile, System.nanoTime() - startedAt)
                     formattingRequest.onTextReady(formatted)
                 } catch (e: FormatterException) {
                     formattingRequest.onError(

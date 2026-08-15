@@ -12,6 +12,7 @@ Eclipse 代码格式化将 Eclipse JDT 格式化能力集成到 IntelliJ IDEA。
 - Eclipse XML 包含多个 profile 时，可选择需要使用的 profile。
 - 删除未使用的 import，并按手动分组或 Eclipse import 顺序文件排序。
 - 通过状态栏或「快速切换方案」在 Eclipse 与 IntelliJ 格式化器之间切换。
+- 通过项目级选项，在每次保存后自动格式化 Java 文件。
 - 设置界面支持英文、简体中文，以及跟随 IDE 界面语言的「自动」选项。
 - 按项目保存设置。
 
@@ -50,6 +51,12 @@ Eclipse 代码格式化将 Eclipse JDT 格式化能力集成到 IntelliJ IDEA。
 6. 对 Java 文件或选中的代码执行「代码 → 重新格式化代码」。
 
 启用「整理 import」后，Java 代码格式化将依次删除未使用的 import、排序 import、执行 Eclipse 格式化，并删除行尾空格。
+
+## 保存时格式化
+
+在插件设置页启用「保存时格式化 Java 文件」。插件将在每次保存后，通过后台任务执行 Eclipse 格式化。此选项默认关闭，仅在「使用 Eclipse 格式化 Java」启用时生效。
+
+使用插件提供的保存时格式化功能时，关闭 IntelliJ IDEA「工具 → 保存时的操作」中的「重新格式化代码」。同时启用两项功能会重复格式化。
 
 ## 整理 import
 

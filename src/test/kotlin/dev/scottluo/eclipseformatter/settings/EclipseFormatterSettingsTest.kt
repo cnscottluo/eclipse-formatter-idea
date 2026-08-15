@@ -24,12 +24,14 @@ class EclipseFormatterSettingsTest {
         settings.state.setUiLanguage(UiLanguage.FOLLOW_IDE)
         settings.state.setConfigType(ConfigType.JAVA_CONVENTIONS)
         settings.state.setImportOrderSource(ImportOrderSource.FILE)
+        settings.state.formatOnSaveEnabled = true
 
         val written = optionMap(settings.getState())
 
         assertEquals("follow_ide", written["uiLanguage"])
         assertEquals("java_conventions", written["formatterConfigType"])
         assertEquals("file", written["importOrderType"])
+        assertEquals("true", written["formatOnSaveEnabled"])
     }
 
     @Test
@@ -38,6 +40,7 @@ class EclipseFormatterSettingsTest {
         loaded.addContent(option("uiLanguage", "chinese"))
         loaded.addContent(option("formatterConfigType", "eclipse"))
         loaded.addContent(option("importOrderType", "file"))
+        loaded.addContent(option("formatOnSaveEnabled", "true"))
 
         val settings = EclipseFormatterSettings()
         settings.loadState(loaded)
@@ -45,6 +48,7 @@ class EclipseFormatterSettingsTest {
         assertEquals(UiLanguage.CHINESE, settings.state.resolvedUiLanguage())
         assertEquals(ConfigType.ECLIPSE, settings.state.resolvedConfigType())
         assertEquals(ImportOrderSource.FILE, settings.state.resolvedImportOrderSource())
+        assertEquals(true, settings.state.formatOnSaveEnabled)
     }
 
     @Test
@@ -60,11 +64,27 @@ class EclipseFormatterSettingsTest {
         assertEquals(UiLanguage.FOLLOW_IDE, settings.state.resolvedUiLanguage())
         assertEquals(ConfigType.CUSTOM, settings.state.resolvedConfigType())
         assertEquals(ImportOrderSource.MANUAL, settings.state.resolvedImportOrderSource())
+        assertEquals(false, settings.state.formatOnSaveEnabled)
 
         val rewritten = optionMap(settings.getState())
         assertEquals("follow_ide", rewritten["uiLanguage"])
         assertEquals("custom", rewritten["formatterConfigType"])
         assertEquals("manual", rewritten["importOrderType"])
+    }
+
+    @Test
+    fun `snapshot is independent from later state changes`() {
+        val state = EclipseFormatterState().apply {
+            formatOnSaveEnabled = true
+            formatterConfigPath = "/tmp/eclipse.xml"
+        }
+
+        val snapshot = state.snapshot()
+        state.formatOnSaveEnabled = false
+        state.formatterConfigPath = ""
+
+        assertEquals(true, snapshot.formatOnSaveEnabled)
+        assertEquals("/tmp/eclipse.xml", snapshot.formatterConfigPath)
     }
 
     private fun optionMap(root: Element): Map<String, String> {

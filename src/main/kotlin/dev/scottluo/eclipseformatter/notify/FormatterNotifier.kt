@@ -7,13 +7,24 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiFile
 import dev.scottluo.eclipseformatter.EclipseFormatterBundle
 import dev.scottluo.eclipseformatter.settings.EclipseFormatterSettings
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 object FormatterNotifier {
-    fun success(project: Project, file: PsiFile) {
+    fun success(project: Project, file: PsiFile, elapsedNanos: Long) {
+        success(project, file.name, elapsedNanos)
+    }
+
+    fun success(project: Project, fileName: String, elapsedNanos: Long) {
         show(
             project,
             EclipseFormatterBundle.message(project, "notify.success.title"),
-            EclipseFormatterBundle.message(project, "notify.success.content", file.name),
+            EclipseFormatterBundle.message(
+                project,
+                "notify.success.content",
+                fileName,
+                formatElapsedTime(elapsedNanos),
+            ),
         )
     }
 
@@ -54,5 +65,14 @@ object FormatterNotifier {
                 .createNotification(title, content, type)
                 .notify(project)
         }
+    }
+}
+
+internal fun formatElapsedTime(elapsedNanos: Long): String {
+    val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(elapsedNanos)
+    return if (elapsedMillis < 1_000) {
+        "$elapsedMillis ms"
+    } else {
+        String.format(Locale.ROOT, "%.2f s", elapsedNanos / 1_000_000_000.0)
     }
 }

@@ -12,6 +12,7 @@
             <li>Provides built-in Eclipse Default and Java Conventions profiles.</li>
             <li>Removes unused imports and applies configurable Eclipse-compatible import groups.</li>
             <li>Switches between the Eclipse and IntelliJ formatters from the status bar or Quick Switch Scheme.</li>
+            <li>Formats Java files automatically after saving when the project option is enabled.</li>
             <li>Provides English and Simplified Chinese interfaces, including an option that follows the IDE language.</li>
         </ul>
         <p>The plugin runs locally and does not collect telemetry, upload source code, or transmit formatter configuration files.</p>
@@ -38,6 +39,8 @@
                             key="notification.group.name"/>
         <statusBarWidgetFactory id="EclipseFormatterWidget"
                                 implementation="dev.scottluo.eclipseformatter.ui.FormatterStatusBarWidgetFactory"/>
+        <fileDocumentManagerListener
+                implementation="dev.scottluo.eclipseformatter.format.EclipseFormatOnSaveListener"/>
     </extensions>
 
     <actions>

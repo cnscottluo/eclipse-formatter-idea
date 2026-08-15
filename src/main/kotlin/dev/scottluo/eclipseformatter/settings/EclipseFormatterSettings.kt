@@ -26,6 +26,7 @@ enum class ConfigType {
 
 class EclipseFormatterState {
     var formatterEnabled: Boolean = true
+    var formatOnSaveEnabled: Boolean = false
     var notifyEnabled: Boolean = true
     var uiLanguage: String = UiLanguage.FOLLOW_IDE.toStorageValue()
     var formatterConfigType: String = ConfigType.CUSTOM.toStorageValue()
@@ -55,6 +56,22 @@ class EclipseFormatterState {
     fun setImportOrderSource(source: ImportOrderSource) {
         importOrderType = source.toStorageValue()
     }
+
+    internal fun snapshot(): EclipseFormatterState {
+        return EclipseFormatterState().also { copy ->
+            copy.formatterEnabled = formatterEnabled
+            copy.formatOnSaveEnabled = formatOnSaveEnabled
+            copy.notifyEnabled = notifyEnabled
+            copy.uiLanguage = uiLanguage
+            copy.formatterConfigType = formatterConfigType
+            copy.formatterConfigPath = formatterConfigPath
+            copy.formatterProfile = formatterProfile
+            copy.importOrganizeEnabled = importOrganizeEnabled
+            copy.importOrderType = importOrderType
+            copy.importOrderManual = importOrderManual
+            copy.importOrderPath = importOrderPath
+        }
+    }
 }
 
 @Service(Service.Level.PROJECT)
@@ -68,6 +85,7 @@ class EclipseFormatterSettings : PersistentStateComponent<Element> {
     override fun getState(): Element {
         val root = Element("settings")
         write(root, "formatterEnabled", state.formatterEnabled.toString())
+        write(root, "formatOnSaveEnabled", state.formatOnSaveEnabled.toString())
         write(root, "notifyEnabled", state.notifyEnabled.toString())
         write(root, "uiLanguage", state.resolvedUiLanguage().toStorageValue())
         write(root, "formatterConfigType", state.resolvedConfigType().toStorageValue())
@@ -84,6 +102,7 @@ class EclipseFormatterSettings : PersistentStateComponent<Element> {
         val source = element.getChild("settings") ?: element
         val loaded = EclipseFormatterState()
         loaded.formatterEnabled = bool(source, "formatterEnabled", bool(source, "enabled", true))
+        loaded.formatOnSaveEnabled = bool(source, "formatOnSaveEnabled", false)
         loaded.notifyEnabled = bool(source, "notifyEnabled", true)
         loaded.setUiLanguage(enumFromStorage(firstText(source, "uiLanguage"), UiLanguage.FOLLOW_IDE))
         loaded.setConfigType(

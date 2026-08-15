@@ -12,6 +12,7 @@ Eclipse Code Formatter brings Eclipse JDT formatting to IntelliJ IDEA. It format
 - Select a formatter profile when an Eclipse XML file contains multiple profiles.
 - Remove unused imports and sort imports with manual groups or an Eclipse import-order file.
 - Switch between the Eclipse and IntelliJ formatters from the status bar or **Quick Switch Scheme**.
+- Format Java files automatically after each save with a project-level option.
 - Use an English or Simplified Chinese interface, with an **Auto** option that follows the IDE language.
 - Keep settings at the project level.
 
@@ -50,6 +51,12 @@ The plugin bundles Eclipse JDT 2026-03 (`org.eclipse.jdt.core` 3.45.0), so a sep
 6. Run **Code → Reformat Code** on a Java file or a selection.
 
 When **Organize imports** is enabled, Java reformatting removes unused imports, sorts imports, applies Eclipse formatting, and trims trailing whitespace.
+
+## Format on save
+
+Enable **Format Java files on save** on the plugin settings page to run Eclipse formatting in the background after each save. This option is off by default and only applies while **Use Eclipse to format Java** is enabled.
+
+Turn off IntelliJ IDEA's **Reformat code** option under **Tools → Actions on Save** when using the plugin option. Enabling both options causes duplicate formatting.
 
 ## Import organization
 

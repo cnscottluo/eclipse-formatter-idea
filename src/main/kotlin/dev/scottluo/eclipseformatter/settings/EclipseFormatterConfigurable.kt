@@ -102,11 +102,17 @@ class EclipseFormatterConfigurable(private val project: Project) : SearchableCon
             onApply { state.importOrderManual = importOrderEditor.toStorage() }
             onIsModified { importOrderEditor.toStorage() != state.importOrderManual }
             group(msg("settings.group.general")) {
+                lateinit var useEclipseFormatter: Cell<JCheckBox>
                 row {
-                    checkBox(msg("settings.enable"))
+                    useEclipseFormatter = checkBox(msg("settings.enable"))
                         .bindSelected(state::formatterEnabled)
                         .comment(msg("settings.enable.comment"))
                 }
+                row {
+                    checkBox(msg("settings.format.on.save"))
+                        .bindSelected(state::formatOnSaveEnabled)
+                        .comment(msg("settings.format.on.save.comment"))
+                }.enabledIf(useEclipseFormatter.selected)
                 row {
                     checkBox(msg("settings.notify"))
                         .bindSelected(state::notifyEnabled)

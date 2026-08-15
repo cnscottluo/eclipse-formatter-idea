@@ -29,6 +29,7 @@ class EclipseFormatterConfigurableTest {
             val component = configurable.createComponent()
             configurable.reset()
             assertTrue(component.containsText("Interface language"))
+            assertTrue(component.containsText("Format Java files on save"))
 
             component.languageComboBox().selectedItem = UiLanguage.CHINESE
             assertTrue(configurable.isModified())
@@ -37,6 +38,7 @@ class EclipseFormatterConfigurableTest {
             configurable.apply()
             assertEquals(UiLanguage.CHINESE, settings.state.resolvedUiLanguage())
             assertTrue(component.containsText("界面语言"))
+            assertTrue(component.containsText("保存时格式化 Java 文件"))
         } finally {
             configurable.disposeUIResources()
             settings.state.setUiLanguage(originalLanguage)
