@@ -7,6 +7,17 @@ import java.util.Locale
 
 class EclipseFormatterSettingsTest {
     @Test
+    fun `formatter is disabled by default for an unconfigured project`() {
+        val settings = EclipseFormatterSettings()
+
+        assertEquals(false, settings.state.formatterEnabled)
+
+        settings.loadState(Element("settings"))
+
+        assertEquals(false, settings.state.formatterEnabled)
+    }
+
+    @Test
     fun `automatic language label follows effective IDE language`() {
         assertEquals(UiLanguage.CHINESE, UiLanguage.ideLanguage(Locale.SIMPLIFIED_CHINESE))
         assertEquals(UiLanguage.ENGLISH, UiLanguage.ideLanguage(Locale.ENGLISH))

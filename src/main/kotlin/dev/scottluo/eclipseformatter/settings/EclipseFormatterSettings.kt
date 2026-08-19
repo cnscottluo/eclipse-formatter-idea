@@ -25,7 +25,7 @@ enum class ConfigType {
 }
 
 class EclipseFormatterState {
-    var formatterEnabled: Boolean = true
+    var formatterEnabled: Boolean = false
     var formatOnSaveEnabled: Boolean = false
     var notifyEnabled: Boolean = true
     var uiLanguage: String = UiLanguage.FOLLOW_IDE.toStorageValue()
@@ -101,7 +101,7 @@ class EclipseFormatterSettings : PersistentStateComponent<Element> {
     override fun loadState(element: Element) {
         val source = element.getChild("settings") ?: element
         val loaded = EclipseFormatterState()
-        loaded.formatterEnabled = bool(source, "formatterEnabled", bool(source, "enabled", true))
+        loaded.formatterEnabled = bool(source, "formatterEnabled", bool(source, "enabled", false))
         loaded.formatOnSaveEnabled = bool(source, "formatOnSaveEnabled", false)
         loaded.notifyEnabled = bool(source, "notifyEnabled", true)
         loaded.setUiLanguage(enumFromStorage(firstText(source, "uiLanguage"), UiLanguage.FOLLOW_IDE))

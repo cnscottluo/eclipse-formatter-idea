@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-08-19
+
+### Fixed
+
+- Keep Eclipse formatting disabled by default for unconfigured projects.
+
 ## [1.1.0] - 2026-08-15
 
 ### Added
@@ -29,7 +35,8 @@ All notable changes to this project are documented in this file.
 - Project-level settings with English and Simplified Chinese interfaces.
 - Automatic interface language selection based on the IDE language.
 
-[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/cnscottluo/eclipse-formatter-idea/releases/tag/v1.0.0

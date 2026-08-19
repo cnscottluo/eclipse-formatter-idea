@@ -41,7 +41,7 @@ The plugin bundles Eclipse JDT 2026-03 (`org.eclipse.jdt.core` 3.45.0), so a sep
 ## Quick start
 
 1. Open **Settings/Preferences → Other Settings → Eclipse Code Formatter**.
-2. Keep **Use Eclipse to format Java** enabled.
+2. Enable **Use Eclipse to format Java**. This option is off by default for new projects.
 3. Choose a formatter profile source:
    - **Eclipse built-in default**
    - **Java Conventions**
