@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-09
+
+### Fixed
+
+- Load Eclipse project formatter preferences that specify the built-in Java formatter. (#1)
+- Read import order from Eclipse project preferences and honor the configured group order. Preserve import comments and formatter-protected regions when organizing imports. (#2)
+
 ## [1.2.0] - 2026-12-09
 
 ### Added
@@ -41,7 +48,8 @@ All notable changes to this project are documented in this file.
 - Project-level settings with English and Simplified Chinese interfaces.
 - Automatic interface language selection based on the IDE language.
 
-[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.1...v1.1.0
