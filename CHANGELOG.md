@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- An editor action to format SQL in MyBatis Mapper XML with four-space indentation, including dynamic tags and nested conditions.
+
 ## [1.1.1] - 2026-08-19
 
 ### Fixed
@@ -35,7 +41,8 @@ All notable changes to this project are documented in this file.
 - Project-level settings with English and Simplified Chinese interfaces.
 - Automatic interface language selection based on the IDE language.
 
-[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/cnscottluo/eclipse-formatter-idea/compare/v1.0.0...v1.0.1

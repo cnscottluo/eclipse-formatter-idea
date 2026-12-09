@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="sample.Mapper">
+    <!-- XML metadata and the fragment below are consumed by multiple statements. -->
+    <resultMap id="task" type="map">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="priority" column="priority"/>
+        <result property="label" column="label"/>
+    </resultMap>
+    <sql id="table"> task </sql>
+    <insert id="upsert">
+        INSERT INTO <include refid="table"/> (id, title, priority, label) VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.id}, #{row.title}, #{row.priority}, #{row.label,jdbcType=VARCHAR})
+        </foreach>
+        ON CONFLICT (id) DO UPDATE SET title = excluded.title, priority = excluded.priority, label = excluded.label
+    </insert>
+    <insert id="create">
+        <selectKey keyProperty="id" resultType="int" order="BEFORE">SELECT MAX(id) + 1 FROM task</selectKey>
+        INSERT INTO task (id, title, priority, label) VALUES (#{id}, #{title}, 4, #{label,jdbcType=VARCHAR})
+    </insert>
+    <update id="raise">
+        <bind name="delta" value="increment + 1"/>
+        WITH targets AS (SELECT id FROM task WHERE priority &gt; 0
+            <foreach collection="targets" item="id" open="AND id IN (" separator="," close=")" nullable="true">#{id}</foreach>
+        ) UPDATE task
+        <set>priority = priority + #{delta}, <if test="label != null">label = #{label,jdbcType=VARCHAR},</if></set>
+        WHERE id IN (SELECT id FROM targets)
+    </update>
+    <delete id="prune">
+        DELETE FROM task
+        <where>
+            <choose>
+                <when test="cutoff != null">AND priority <![CDATA[<=]]> #{cutoff}</when>
+                <otherwise>AND 1 = 0</otherwise>
+            </choose>
+        </where>
+    </delete>
+    <select id="read" resultMap="task">
+        SELECT <include refid="shared.Mapper.fields"><property name="alias" value="t"/></include>
+        FROM task t ORDER BY t.id
+    </select>
+    <select id="read" databaseId="sqlite" resultMap="task">
+        SELECT <include refid="shared.Mapper.fields"><property name="alias" value="t"/></include>
+        FROM task t WHERE t.id IS NOT NULL ORDER BY t.id
+    </select>
+</mapper>

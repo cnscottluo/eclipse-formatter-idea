@@ -21,6 +21,7 @@
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
     <depends>com.intellij.modules.java</depends>
+    <depends>com.intellij.modules.xml</depends>
 
     <resource-bundle>messages.EclipseFormatterBundle</resource-bundle>
 
@@ -44,6 +45,10 @@
     </extensions>
 
     <actions>
+        <action id="io.github.cnscottluo.eclipseformatter.FormatMyBatisMapper"
+                class="dev.scottluo.eclipseformatter.action.FormatMyBatisMapperAction">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
         <action id="io.github.cnscottluo.eclipseformatter.ToggleEclipseFormatter"
                 class="dev.scottluo.eclipseformatter.action.ToggleEclipseFormatterAction">
             <add-to-group group-id="ChangeScheme" anchor="first"/>
