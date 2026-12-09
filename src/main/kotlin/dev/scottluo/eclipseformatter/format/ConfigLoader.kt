@@ -66,7 +66,10 @@ object ConfigLoader {
         return trimmed.split('|').map { it.trim() }
     }
 
-    fun loadImportOrderFile(path: String): List<String> {
+    fun loadImportOrderFile(path: String): List<String> =
+        loadImportOrderFileGroups(path).flatMap { expandImportOrderEntry(it) }
+
+    internal fun loadImportOrderFileGroups(path: String): List<String> {
         val file = Path.of(path)
         if (!Files.isRegularFile(file)) {
             throw FormatterException(EclipseFormatterBundle.message("error.config.not.found", path))
@@ -74,7 +77,8 @@ object ConfigLoader {
         val properties = loadProperties(file)
         val fromPrefs = properties.getProperty("org.eclipse.jdt.ui.importorder")
         if (fromPrefs != null) {
-            return loadImportOrder(fromPrefs)
+            // Eclipse writes a semicolon after each group, including an empty catch-all group.
+            return loadImportOrderGroups(fromPrefs.trimEnd().removeSuffix(";"))
         }
         if (file.fileName.toString().lowercase().endsWith(".importorder")) {
             val ordered = TreeMap<Int, String>()
@@ -87,7 +91,7 @@ object ConfigLoader {
                     ?: throw FormatterException(EclipseFormatterBundle.message("error.config.invalid", path))
                 ordered[index] = value.toString()
             }
-            return ordered.values.flatMap { expandImportOrderEntry(it) }
+            return ordered.values.toList()
         }
         throw FormatterException(EclipseFormatterBundle.message("error.config.invalid", path))
     }

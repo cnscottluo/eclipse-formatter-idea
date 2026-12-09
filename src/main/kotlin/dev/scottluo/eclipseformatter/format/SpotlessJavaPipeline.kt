@@ -10,6 +10,9 @@ import com.intellij.openapi.diagnostic.Logger
 import dev.scottluo.eclipseformatter.EclipseFormatterBundle
 import dev.scottluo.eclipseformatter.eclipse.IsolatedEclipseRuntime
 import dev.scottluo.eclipseformatter.eclipse.PluginLibDirectory
+import dev.scottluo.eclipseformatter.imports.FormatterTags
+import dev.scottluo.eclipseformatter.imports.ImportSorter
+import dev.scottluo.eclipseformatter.imports.JavaImportOrder
 import dev.scottluo.eclipseformatter.settings.ConfigType
 import dev.scottluo.eclipseformatter.settings.EclipseFormatterState
 import dev.scottluo.eclipseformatter.settings.ImportOrderSource
@@ -18,8 +21,7 @@ import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * 与 spotless-maven-plugin 3.9.0（spotless-lib 4.9.0）相同的 Java 步骤顺序：
- * removeUnusedImports → importOrder(wildcardsLast=false) → eclipse → trimTrailingWhitespace
+ * removeUnusedImports → importOrder → eclipse → trimTrailingWhitespace
  */
 object SpotlessJavaPipeline {
     private val log = Logger.getInstance(SpotlessJavaPipeline::class.java)
@@ -28,23 +30,53 @@ object SpotlessJavaPipeline {
     fun apply(raw: String, file: File?, state: EclipseFormatterState): String {
         val separator = detectLineSeparator(raw)
         val unix = toUnix(raw)
-        var current = unix
-        if (state.importOrganizeEnabled) {
-            current = applyStep(unusedImportsStep(), current, file)
-            current = applyStep(importOrderStep(state), current, file)
+        val runtime = IsolatedEclipseRuntime.getInstance()
+        val options = when (state.resolvedConfigType()) {
+            ConfigType.ECLIPSE -> runtime.eclipseDefaultOptions()
+            ConfigType.JAVA_CONVENTIONS -> runtime.javaConventionsOptions()
+            ConfigType.CUSTOM -> customOptions(state)
         }
-        current = eclipseFormat(current, state)
-        current = applyStep(TrimTrailingWhitespaceStep.create(), current, file)
-        return restoreLineSeparator(current, separator)
+        val tags = formatterTags(options)
+        val organized = if (state.importOrganizeEnabled) organizeImports(unix, file, state, tags) else unix
+        val formatter = runtime.createFormatter(options)
+        val formatted = formatter.format(organized, 0, organized.length, "\n", options["org.eclipse.jdt.core.compiler.source"] ?: "")
+        val trimStep = TrimTrailingWhitespaceStep.create()
+        val trim = { text: String -> applyStep(trimStep, text, file) }
+        val trimmed = tags?.trimEnabledLines(formatted, trim) ?: trim(formatted)
+        return restoreLineSeparator(trimmed, separator)
     }
 
     fun applyImportsOnly(raw: String, file: File?, state: EclipseFormatterState): String {
         val separator = detectLineSeparator(raw)
-        val unix = toUnix(raw)
-        var current = unix
-        current = applyStep(unusedImportsStep(), current, file)
-        current = applyStep(importOrderStep(state), current, file)
-        return restoreLineSeparator(current, separator)
+        val options = if (state.resolvedConfigType() == ConfigType.CUSTOM && File(state.formatterConfigPath).isFile) {
+            // Optimize Imports can run independently of the formatter profile.
+            try {
+                customOptions(state)
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        } else {
+            emptyMap()
+        }
+        val organized = organizeImports(toUnix(raw), file, state, formatterTags(options))
+        return restoreLineSeparator(organized, separator)
+    }
+
+    private fun organizeImports(source: String, file: File?, state: EclipseFormatterState, tags: FormatterTags?): String {
+        val sortNames: (List<String>) -> List<String>
+        if (state.resolvedImportOrderSource() == ImportOrderSource.FILE) {
+            val groups = ConfigLoader.loadImportOrderFileGroups(state.importOrderPath)
+            sortNames = { names -> ImportSorter.sort(names, groups) }
+        } else {
+            val step = ImportOrderStep.forJava().createFrom(*manualImportGroups(state.importOrderManual).toTypedArray())
+            sortNames = { names ->
+                val statements = names.joinToString("\n", postfix = "\n") { "import $it;" }
+                applyStep(step, statements, file).trimEnd('\n').split('\n').map {
+                    it.removePrefix("import ").removeSuffix(";")
+                }
+            }
+        }
+        return JavaImportOrder.organize(source, tags, { applyStep(unusedImportsStep(), it, file) }, sortNames)
     }
 
     private fun unusedImportsStep(): FormatterStep {
@@ -59,33 +91,26 @@ object SpotlessJavaPipeline {
         }
     }
 
-    private fun importOrderStep(state: EclipseFormatterState): FormatterStep {
-        val wildcardsLast = false
-        val semanticSort = false
-        val empty = emptySet<String>()
-        return if (state.resolvedImportOrderSource() == ImportOrderSource.FILE) {
-            val path = state.importOrderPath
-            if (path.isBlank() || !File(path).isFile) {
-                throw FormatterException(EclipseFormatterBundle.message("error.config.not.found", path))
+    private fun manualImportGroups(order: String): List<String> = ConfigLoader.loadImportOrderGroups(order).map { group ->
+        if (group.startsWith('#')) {
+            ConfigLoader.expandImportOrderEntry(group.drop(1)).joinToString("|") { prefix ->
+                "\\#${ConfigLoader.unescapeStaticGroup(prefix).removePrefix("#")}"
             }
-            ImportOrderStep.forJava().createFrom(wildcardsLast, semanticSort, empty, empty, File(path))
         } else {
-            val groups = ConfigLoader.loadImportOrderGroups(state.importOrderManual)
-            ImportOrderStep.forJava().createFrom(wildcardsLast, semanticSort, empty, empty, *groups.toTypedArray())
+            group
         }
     }
 
-    private fun eclipseFormat(source: String, state: EclipseFormatterState): String {
-        val runtime = IsolatedEclipseRuntime.getInstance()
-        val options = LinkedHashMap(
-            when (state.resolvedConfigType()) {
-                ConfigType.ECLIPSE -> runtime.eclipseDefaultOptions()
-                ConfigType.JAVA_CONVENTIONS -> runtime.javaConventionsOptions()
-                ConfigType.CUSTOM -> ConfigLoader.load(state.formatterConfigPath, state.formatterProfile).options
-            },
+    private fun customOptions(state: EclipseFormatterState): Map<String, String> =
+        ConfigLoader.load(state.formatterConfigPath, state.formatterProfile).options
+
+    private fun formatterTags(options: Map<String, String>): FormatterTags? {
+        val prefix = "org.eclipse.jdt.core.formatter."
+        if (options["${prefix}use_on_off_tags"] == "false") return null
+        return FormatterTags(
+            options.getOrDefault("${prefix}disabling_tag", "@formatter:off").trim().ifEmpty { null },
+            options.getOrDefault("${prefix}enabling_tag", "@formatter:on").trim().ifEmpty { null },
         )
-        val formatter = runtime.createFormatter(options)
-        return formatter.format(source, 0, source.length, "\n", options["org.eclipse.jdt.core.compiler.source"] ?: "")
     }
 
     private fun applyStep(step: FormatterStep, raw: String, file: File?): String {

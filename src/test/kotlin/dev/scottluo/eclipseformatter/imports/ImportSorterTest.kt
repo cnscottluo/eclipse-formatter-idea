@@ -1,7 +1,6 @@
 package dev.scottluo.eclipseformatter.imports
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ImportSorterTest {
@@ -13,15 +12,13 @@ class ImportSorterTest {
             "javax.inject.Inject",
             "org.junit.Test",
         )
-        val sorted = ImportSorter.sort(imports, listOf("java", "javax", "org", "com"), naturalOrder())
-        val text = sorted.joinToString("")
-        assertTrue(text.indexOf("java.util.List") < text.indexOf("javax.inject.Inject"))
-        assertTrue(text.indexOf("javax.inject.Inject") < text.indexOf("org.junit.Test"))
-        assertTrue(text.indexOf("org.junit.Test") < text.indexOf("com.example.App"))
+        val sorted = ImportSorter.sort(imports, listOf("java|javax", "org"))
+        assertEquals(listOf("java.util.List", "javax.inject.Inject", "", "org.junit.Test", "", "com.example.App"), sorted)
     }
 
     @Test
     fun `prefers longer package match`() {
-        assertEquals("com.example", ImportSorter.betterMatching("com", "com.example", "com.example.App"))
+        val sorted = ImportSorter.sort(listOf("com.Simple", "com.example.App"), listOf("com.example", "com"))
+        assertEquals(listOf("com.example.App", "", "com.Simple"), sorted)
     }
 }
