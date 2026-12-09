@@ -26,6 +26,7 @@ class ConfigLoaderTest {
     @Test
     fun `loads epf formatter keys`() {
         val loaded = ConfigLoader.load(fixture("mechanic-formatter.epf"), null)
+        assertEquals("org.eclipse.jdt.core.defaultJavaFormatter", loaded.options["org.eclipse.jdt.core.javaFormatter"])
         assertTrue(loaded.options.keys.any { it.startsWith("org.eclipse.jdt.core.formatter") })
         assertTrue(loaded.options.size >= 100)
     }

@@ -2,14 +2,24 @@ package dev.scottluo.eclipseformatter.eclipse
 
 import dev.scottluo.eclipseformatter.EclipseFormatterBundle
 import dev.scottluo.eclipseformatter.format.FormatterException
+import java.io.InputStream
+import java.lang.invoke.MethodHandleProxies
+import java.lang.invoke.MethodHandles
 import java.net.URL
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.PropertyResourceBundle
+import java.util.ResourceBundle
 import java.util.concurrent.atomic.AtomicReference
+import java.util.jar.JarFile
+
+internal const val JAVA_FORMATTER_ID_OPTION = "org.eclipse.jdt.core.javaFormatter"
 
 class IsolatedEclipseRuntime private constructor(
-    private val classLoader: ClassLoader,
+    internal val classLoader: ClassLoader,
 ) {
+    private val registry = registerJdtExtensions(classLoader)
+
     fun eclipseDefaultOptions(): Map<String, String> {
         return invokeOptions("getEclipseDefaultSettings")
     }
@@ -19,7 +29,22 @@ class IsolatedEclipseRuntime private constructor(
     }
 
     fun createFormatter(options: Map<String, String>): EclipseCodeFormatter {
+        options[JAVA_FORMATTER_ID_OPTION]?.let(::requireFormatterExtension)
         return EclipseCodeFormatter(classLoader, options)
+    }
+
+    private fun requireFormatterExtension(formatterId: String) {
+        if (formatterId.isBlank()) {
+            throw FormatterException(EclipseFormatterBundle.message("error.formatter.id.blank"))
+        }
+        val registryType = classLoader.loadClass("org.eclipse.core.runtime.IExtensionRegistry")
+        val elements = registryType.getMethod("getConfigurationElementsFor", String::class.java)
+            .invoke(registry, JAVA_FORMATTER_ID_OPTION) as Array<*>
+        val elementType = classLoader.loadClass("org.eclipse.core.runtime.IConfigurationElement")
+        val getAttribute = elementType.getMethod("getAttribute", String::class.java)
+        if (elements.none { getAttribute.invoke(it, "id") == formatterId }) {
+            throw FormatterException(EclipseFormatterBundle.message("error.formatter.id.unavailable", formatterId))
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -60,6 +85,41 @@ class IsolatedEclipseRuntime private constructor(
             val urls: Array<URL> = jars.map { it.toUri().toURL() }.toTypedArray()
             val parent = IsolatedEclipseRuntime::class.java.classLoader
             return ParentLastClassLoader(urls, parent)
+        }
+
+        private fun registerJdtExtensions(loader: ClassLoader): Any {
+            val registryFactory = loader.loadClass("org.eclipse.core.runtime.RegistryFactory")
+            val registryType = loader.loadClass("org.eclipse.core.runtime.IExtensionRegistry")
+            val strategyType = loader.loadClass("org.eclipse.core.runtime.spi.RegistryStrategy")
+            val token = Any()
+            val registry = registryFactory.getMethod("createRegistry", strategyType, Any::class.java, Any::class.java)
+                .invoke(null, null, token, token)
+
+            val contributor = loader.loadClass("org.eclipse.core.runtime.ContributorFactorySimple")
+                .getMethod("createContributor", Any::class.java).invoke(null, "org.eclipse.jdt.core")
+            val addContribution = registryType.getMethod(
+                "addContribution",
+                InputStream::class.java,
+                loader.loadClass("org.eclipse.core.runtime.IContributor"),
+                Boolean::class.javaPrimitiveType,
+                String::class.java,
+                ResourceBundle::class.java,
+                Any::class.java,
+            )
+            val jdtJar = loader.loadClass("org.eclipse.jdt.core.ToolFactory").protectionDomain.codeSource.location
+            JarFile(Path.of(jdtJar.toURI()).toFile()).use { jar ->
+                val messages = jar.getInputStream(jar.getJarEntry("plugin.properties")).use(::PropertyResourceBundle)
+                jar.getInputStream(jar.getJarEntry("plugin.xml")).use { manifest ->
+                    check(addContribution.invoke(registry, manifest, contributor, false, "plugin.xml", messages, token) == true) {
+                        "Could not register Eclipse JDT extensions"
+                    }
+                }
+            }
+
+            val providerType = loader.loadClass("org.eclipse.core.runtime.spi.IRegistryProvider")
+            val provider = MethodHandleProxies.asInterfaceInstance(providerType, MethodHandles.constant(registryType, registry))
+            registryFactory.getMethod("setDefaultRegistryProvider", providerType).invoke(null, provider)
+            return registry
         }
 
         private fun resolveJdtHome(): Path {

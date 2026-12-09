@@ -1,14 +1,49 @@
 package dev.scottluo.eclipseformatter.format
 
+import dev.scottluo.eclipseformatter.EclipseFormatterBundle
 import dev.scottluo.eclipseformatter.eclipse.IsolatedEclipseRuntime
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
 class UserConfigFormatTest {
+    @Test
+    fun `resolves the default formatter extension from eclipse prefs`() {
+        val options = ConfigLoader.load(fixture("org.eclipse.jdt.core.prefs"), null).options
+        val formatterId = options.getValue("org.eclipse.jdt.core.javaFormatter")
+        val home = Path.of(requireNotNull(System.getProperty("eclipse.jdt.home")))
+        val runtime = IsolatedEclipseRuntime.fromHome(home)
+
+        val platform = runtime.classLoader.loadClass("org.eclipse.core.runtime.Platform")
+        val registry = platform.getMethod("getExtensionRegistry").invoke(null)
+        val registryType = runtime.classLoader.loadClass("org.eclipse.core.runtime.IExtensionRegistry")
+        val elements = registryType.getMethod("getConfigurationElementsFor", String::class.java)
+            .invoke(registry, "org.eclipse.jdt.core.javaFormatter") as Array<*>
+        val elementType = runtime.classLoader.loadClass("org.eclipse.core.runtime.IConfigurationElement")
+        val getAttribute = elementType.getMethod("getAttribute", String::class.java)
+        assertEquals("org.eclipse.jdt.core.defaultJavaFormatter", formatterId)
+        assertTrue(elements.any { getAttribute.invoke(it, "id") == formatterId })
+
+        val source = "class Sample{int x;}"
+        val formatted = runtime.createFormatter(options).format(source, 0, source.length, "\n", "1.6")
+        assertTrue(formatted.startsWith("class Sample\n{\n\tint x;"), formatted)
+    }
+
+    @ParameterizedTest
+    @CsvSource("'', error.formatter.id.blank", "example.missing.formatter, error.formatter.id.unavailable")
+    fun `rejects unavailable formatter ids`(formatterId: String, messageKey: String) {
+        val options = mapOf("org.eclipse.jdt.core.javaFormatter" to formatterId)
+        val error = assertThrows<FormatterException> { IsolatedEclipseRuntime.getInstance().createFormatter(options) }
+        assertEquals(EclipseFormatterBundle.message(messageKey, formatterId), error.message)
+    }
+
     @Test
     fun `formats java with an eclipse xml profile`() {
         val xml = fixture("format.xml")

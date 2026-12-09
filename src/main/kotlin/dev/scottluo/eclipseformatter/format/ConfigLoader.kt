@@ -1,6 +1,7 @@
 package dev.scottluo.eclipseformatter.format
 
 import dev.scottluo.eclipseformatter.EclipseFormatterBundle
+import dev.scottluo.eclipseformatter.eclipse.JAVA_FORMATTER_ID_OPTION
 import org.w3c.dom.Element
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -146,7 +147,9 @@ object ConfigLoader {
     private fun convertEpf(properties: Properties): Map<String, String> {
         val result = LinkedHashMap<String, String>()
         for (name in properties.stringPropertyNames()) {
-            if (name.startsWith("${EPF_PREFIX}org.eclipse.jdt.core.formatter")) {
+            if (name.startsWith("${EPF_PREFIX}org.eclipse.jdt.core.formatter") ||
+                name == "$EPF_PREFIX$JAVA_FORMATTER_ID_OPTION"
+            ) {
                 result[name.substring(EPF_PREFIX.length)] = properties.getProperty(name).trim()
             }
         }
